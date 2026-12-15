@@ -1,1 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тайный Санта — наш класс</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6fb;--card:#fff;--ink:#202437;--muted:#6d7285;--accent:#6957d8;--line:#e7e8f0;--soft:#f0edff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(920px,calc(100% - 28px));margin:36px auto 60px}
+header{text-align:center;margin-bottom:24px}
+h1{font-size:clamp(28px,5vw,40px);margin:0 0 8px}
+header p{color:var(--muted);margin:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 8px 30px #2222}
+h2{font-size:21px;margin:0 0 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input,textarea,button{font:inherit;border-radius:11px;padding:12px;border:1px solid var(--line)}
+input,textarea{background:white;color:var(--ink);width:100%}
+button{background:var(--accent);color:white;border:0;font-weight:650;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.field{flex:1 1 220px}
+.field label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.note,.small{font-size:13px;color:var(--muted)}
+.status{margin-top:12px;padding:10px 12px;border-radius:10px;background:#f3f4f8;color:var(--muted);display:none}
+.status.show{display:block}
+.status.error{background:#fff0f0;color:#a52c2c}
+.status.ok{background:#eef9f0;color:#226b35}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.person{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;background:white;color:var(--ink);font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:12px;color:var(--muted);white-space:nowrap}
+.tag.done{color:#26723a}
+.wishlist{padding:14px;background:#fafaff;border:1px solid var(--line);border-radius:12px}
+.hidden{display:none!important}
+.search{margin-bottom:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+@media(max-width:520px){main{margin-top:20px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Тайный Санта</h1>
+<p>Вишлисты нашего класса</p>
+</header>
 
+<section class="panel">
+<h2>Участники</h2>
+<input id="search" class="search" type="search" placeholder="Найти участника…">
+<div id="people" class="people"></div>
+<p class="note">Нажми на имя, чтобы посмотреть вишлист.</p>
+</section>
+
+<section id="viewPanel" class="panel hidden">
+<h2 id="viewTitle">Вишлист</h2>
+<div id="viewContent" class="wishlist"></div>
+</section>
+
+<section class="panel">
+<h2>Мой вишлист</h2>
+<p class="small">Выбери своё имя и введи личный код. При первом входе код создаст твой вишлист; в следующий раз используй тот же код.</p>
+<div class="row">
+<div class="field">
+<label for="myName">Моё имя</label>
+<select id="myName"></select>
+</div>
+<div class="field">
+<label for="pin">Личный код</label>
+<input id="pin" type="password" minlength="6" placeholder="Не менее 6 символов">
+</div>
+</div>
+
+<div style="margin-top:12px">
+<button id="enter">Войти / создать вишлист</button>
+</div>
+
+<div id="loginStatus" class="status"></div>
+
+<div id="editor" class="hidden" style="margin-top:18px">
+<label for="items"><strong>Что ты хочешь получить?</strong></label>
+<textarea id="items" rows="7" placeholder="Напиши пожелания — по одному в каждой строке."></textarea>
+<p class="note">Не указывай адрес, номер телефона и другие личные данные. Можно написать до 30 пожеланий.</p>
+<button id="save">Сохранить вишлист</button>
+<div id="saveStatus" class="status"></div>
+</div>
+</section>
+
+<footer>Личный код никому не сообщай. В общем списке видны только имена и пожелания.</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://qwfrlvmjsjxpakzqmdch.supabase.co";
+const SUPABASE_KEY = "sb_publishable_62Py8wmKbWyoS5DkTJ7kjQ_JkA5xjUR";
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const roster = [
+"Авджян-Осадчая Надежда",
+"Авзалов Амидхон",
+"Алексеева Александра",
+"Андреев Виктор",
+"Блискунова Ксения",
+"Бутко Антон",
+"Воздвиженская Анна",
+"Горина Мария",
+"Делеу Лауренциу",
+"Демянков Давид",
+"Егоренко Трофим",
+"Казакова Александра",
+"Каримов Абубакр",
+"Кисляков Андрей",
+"Комарова Элиса",
+"Косолапова Милена",
+"Крючков Иван",
+"Кузнецова Мария",
+"Кумец Елисей",
+"Логинова Лейла",
+"Полупанова Дарья",
+"Слесарев Всеволод",
+"Сутягина Виктория",
+"Чуваева Ульяна",
+"Шабуров Ринат",
+"Юхин Кирилл",
+"Завьялов Максим",
+"Екатерина Валерьевна"
+];
+
+let records = [];
+let currentName = null;
+
+const $ = id => document.getElementById(id);
+
+function status(id,message,kind=""){
+  const el=$(id);
+  el.textContent=message;
+  el.className="status show"+(kind?" "+kind:"");
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+// Отображение участников без надписи о готовности вишлиста
+function renderPeople(){
+  const query=$("search").value.trim().toLocaleLowerCase("ru");
+  const list=$("people");
+  list.innerHTML="";
+  roster.filter(n=>n.toLocaleLowerCase("ru").includes(query)).forEach(name=>{
+    const btn=document.createElement("button");
+    btn.className="person";
+    btn.innerHTML=`<span>${escapeHtml(name)}</span>`;
+    btn.addEventListener("click",()=>showWishlist(name));
+    list.appendChild(btn);
+  });
+}
+
+function fillSelect(){
+  $("myName").innerHTML=roster.map(n=>
+    `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`
+  ).join("");
+}
+
+async function loadPeople(){
+  const {data,error}=await sb.from("public_wishlists").select("name,items,updated_at");
+  if(error){
+    status("loginStatus","Не удалось загрузить список: "+error.message,"error");
+    return;
+  }
+  records=(data||[]).filter(r=>roster.includes(r.name));
+  renderPeople();
+}
+
+function showWishlist(name){
+  const rec=records.find(r=>r.name===name);
+  $("viewPanel").classList.remove("hidden");
+  $("viewTitle").textContent="Вишлист: "+name;
+
+  if(!rec||!Array.isArray(rec.items)||rec.items.length===0){
+    $("viewContent").textContent="Пока ещё не заполнен.";
+  }else{
+    const ul=document.createElement("ul");
+    rec.items.forEach(item=>{
+      const li=document.createElement("li");
+      li.textContent=String(item);
+      ul.appendChild(li);
+    });
+    $("viewContent").replaceChildren(ul);
+  }
+
+  $("viewPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+$("search").addEventListener("input",renderPeople);
+
+$("enter").addEventListener("click",async()=>{
+  const name=$("myName").value;
+  const pin=$("pin").value;
+
+  if(pin.trim().length<6){
+    status("loginStatus","Код должен содержать минимум 6 символов.","error");
+    return;
+  }
+
+  $("enter").disabled=true;
+
+  try{
+    const existing=records.find(r=>r.name===name);
+
+    if(existing){
+      const {error}=await sb.rpc("save_wishlist",{
+        p_name:name,p_pin:pin,p_items:existing.items||[]
+      });
+      if(error)throw error;
+      $("items").value=(existing.items||[]).join("\n");
+    }else{
+      const {error}=await sb.rpc("create_wishlist",{
+        p_name:name,p_pin:pin
+      });
+      if(error)throw error;
+      $("items").value="";
+    }
+
+    currentName=name;
+    $("editor").classList.remove("hidden");
+    status("loginStatus","Вход выполнен. Теперь заполни или измени пожелания.","ok");
+
+  }catch(e){
+    status("loginStatus",e.message||"Не удалось войти. Проверь имя и код.","error");
+    $("editor").classList.add("hidden");
+  }finally{
+    $("enter").disabled=false;
+  }
+});
+
+$("save").addEventListener("click",async()=>{
+  if(!currentName)return;
+
+  const pin=$("pin").value;
+  const items=$("items").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+
+  if(items.length>30){
+    status("saveStatus","Можно добавить не больше 30 пожеланий.","error");
+    return;
+  }
+
+  $("save").disabled=true;
+
+  try{
+    const {error}=await sb.rpc("save_wishlist",{
+      p_name:currentName,p_pin:pin,p_items:items
+    });
+    if(error)throw error;
+
+    status("saveStatus","Вишлист сохранён!","ok");
+    await loadPeople();
+    showWishlist(currentName);
+
+  }catch(e){
+    status("saveStatus",e.message||"Не удалось сохранить.","error");
+  }finally{
+    $("save").disabled=false;
+  }
+});
+
+fillSelect();
+loadPeople();
+</script>
+</body>
+</html>
