@@ -1,39 +1,42 @@
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://qwfrlvmjsjxpakzqmdch.supabase.co";
+
+// ВСТАВЬ СЮДА СВОЙ ПРЕЖНИЙ PUBLISHABLE KEY
 const SUPABASE_KEY = "sb_publishable_62Py8wmKbWyoS5DkTJ7kjQ_JkA5xjUR";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const roster = [
-  "Авджян-Осадчая Надежда",
-  "Авзалов Амидхон",
-  "Алексеева Александра",
-  "Андреев Виктор",
-  "Блискунова Ксения",
-  "Бутко Антон",
-  "Воздвиженская Анна",
-  "Горина Мария",
-  "Делеу Лауренциу",
-  "Демянков Давид",
-  "Егоренко Трофим",
-  "Казакова Александра",
-  "Каримов Абубакр",
-  "Кисляков Андрей",
-  "Комарова Элиса",
-  "Косолапова Милена",
-  "Крючков Иван",
-  "Кузнецова Мария",
-  "Кумец Елисей",
-  "Логинова Лейла",
-  "Полупанова Дарья",
-  "Слесарев Всеволод",
-  "Сутягина Виктория",
-  "Чуваева Ульяна",
-  "Шабуров Ринат",
-  "Юхин Кирилл",
-  "Завьялов Максим",
-  "Екатерина Валерьевна"
+"Авджян-Осадчая Надежда",
+"Авзалов Амидхон",
+"Алексеева Александра",
+"Андреев Виктор",
+"Блискунова Ксения",
+"Бутко Антон",
+"Воздвиженская Анна",
+"Горина Мария",
+"Делеу Лауренциу",
+"Демянков Давид",
+"Егоренко Трофим",
+"Казакова Александра",
+"Каримов Абубакр",
+"Кисляков Андрей",
+"Комарова Элиса",
+"Косолапова Милена",
+"Крючков Иван",
+"Кузнецова Мария",
+"Кумец Елисей",
+"Логинова Лейла",
+"Полупанова Дарья",
+"Слесарев Всеволод",
+"Сутягина Виктория",
+"Чуваева Ульяна",
+"Шабуров Ринат",
+"Юхин Кирилл",
+"Завьялов Максим",
+"Екатерина Валерьевна"
 ];
 
 let records = [];
@@ -57,20 +60,29 @@ function escapeHtml(s) {
   }[c]));
 }
 
-// Отображение участников
+// Отображение участников и статуса вишлиста
 function renderPeople() {
   const query = $("search").value.trim().toLocaleLowerCase("ru");
   const list = $("people");
   list.innerHTML = "";
 
   roster
-    .filter(name => name.toLocaleLowerCase("ru").includes(query))
+    .filter(n => n.toLocaleLowerCase("ru").includes(query))
     .forEach(name => {
+      const found = records.find(r => r.name === name);
+
+      const ready = found &&
+        Array.isArray(found.items) &&
+        found.items.length > 0;
+
       const btn = document.createElement("button");
       btn.className = "person";
 
       btn.innerHTML = `
         <span>${escapeHtml(name)}</span>
+        <span class="tag ${ready ? "done" : ""}">
+          ${ready ? "вишлист готов" : "пока пусто"}
+        </span>
       `;
 
       btn.addEventListener("click", () => showWishlist(name));
