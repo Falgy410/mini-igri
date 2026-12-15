@@ -67,13 +67,23 @@ function renderPeople() {
   list.innerHTML = "";
 
   roster
-    .filter(n => n.toLocaleLowerCase("ru").includes(query))
+    .filter(name => name.toLocaleLowerCase("ru").includes(query))
     .forEach(name => {
       const found = records.find(r => r.name === name);
 
-      const ready = found &&
-        Array.isArray(found.items) &&
-        found.items.length > 0;
+      let items = found ? found.items : [];
+
+      // Если Supabase вернул JSON строкой — преобразуем его в массив
+      if (typeof items === "string") {
+        try {
+          items = JSON.parse(items);
+        } catch {
+          items = [];
+        }
+      }
+
+      const ready = Array.isArray(items) &&
+        items.some(item => String(item).trim().length > 0);
 
       const btn = document.createElement("button");
       btn.className = "person";
@@ -89,6 +99,7 @@ function renderPeople() {
       list.appendChild(btn);
     });
 }
+
 
 // Заполнение списка имён
 function fillSelect() {
